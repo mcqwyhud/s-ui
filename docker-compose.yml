@@ -1,7 +1,9 @@
----
 services:
   s-ui:
-    image: alireza7/s-ui
+    image: mcqwyhud/s-ui:feature-inbound-metadata
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: s-ui
     hostname: "s-ui"
     volumes:
@@ -19,4 +21,3 @@ services:
 networks:
   s-ui:
     driver: bridge
-  
