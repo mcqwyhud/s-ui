@@ -1,10 +1,13 @@
 name: Test
 
-# No push trigger: release.yml calls this as its gate, so a push would otherwise
-# run the suite twice.
+# The release workflow calls this as its gate. Push runs are limited to the
+# metadata feature branch so its Go checks run independently during development.
 on:
   workflow_dispatch:
   pull_request:
+  push:
+    branches:
+      - feature/inbound-metadata
   workflow_call:
 
 permissions:
@@ -88,7 +91,7 @@ jobs:
                    --include='*.yml' --include='*.yaml' \
                    --include='Dockerfile*' --include='*.sh' \
                    --exclude-dir=node_modules --exclude-dir=.git . \
-                 | grep -v 'build-tags\.sh:' || true)
+                 | grep -v 'build-tags\\.sh:' || true)
           if [ -n "$hits" ]; then
             echo "Build tags belong in build-tags.sh, not inline:" >&2
             echo "$hits" >&2
