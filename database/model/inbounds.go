@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+	"fmt"
 )
 
 type Inbound struct {
@@ -20,8 +21,8 @@ type Inbound struct {
 	OutJson json.RawMessage `json:"out_json" form:"out_json"`
 	Options json.RawMessage `json:"-" form:"-"`
 	// Metadata is panel/management data and is deliberately excluded from the sing-box config JSON.
-	Metadata json.RawMessage `json:"-" form:"-"`
-	MetadataSet bool `json:"-" form:"-" gorm:"-"`
+	Metadata    json.RawMessage `json:"-" form:"-"`
+	MetadataSet bool            `json:"-" form:"-" gorm:"-"`
 }
 
 func (i *Inbound) UnmarshalJSON(data []byte) error {
@@ -69,8 +70,15 @@ func (i *Inbound) UnmarshalJSON(data []byte) error {
 
 	// Metadata is stored separately from protocol options so it never reaches sing-box.
 	if metadata, exists := raw["metadata"]; exists {
+		if metadata != nil {
+			if _, ok := metadata.(map[string]interface{}); !ok {
+				return fmt.Errorf("metadata must be a JSON object or null")
+			}
+		}
 		i.Metadata, err = json.MarshalIndent(metadata, "", "  ")
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		i.MetadataSet = true
 	}
 	delete(raw, "metadata")
@@ -115,7 +123,9 @@ func (i Inbound) MarshalFull() (*map[string]interface{}, error) {
 	combined["out_json"] = i.OutJson
 	if len(i.Metadata) > 0 {
 		var metadata interface{}
-		if err := json.Unmarshal(i.Metadata, &metadata); err != nil { return nil, err }
+		if err := json.Unmarshal(i.Metadata, &metadata); err != nil {
+			return nil, err
+		}
 		combined["metadata"] = metadata
 	}
 
