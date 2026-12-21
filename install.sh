@@ -11,10 +11,11 @@ cur_dir=$(pwd)
 # Localization
 #
 # The installer speaks the six languages of the panel UI:
-#   en (default), fa, ru, vi, zhcn, zhtw
+#   zhcn (default), en, fa, ru, vi, zhtw
 # Pick one with the SUI_LANG environment variable, e.g.
 #   SUI_LANG=fa bash <(curl -Ls .../install.sh)
-# When SUI_LANG is unset the system $LANG is used as a hint.
+# When SUI_LANG is unset, the system $LANG is used as a hint;
+# Chinese is the fallback for systems with other locales.
 #
 # Messages are stored in flat variables (MSG_<lang>_<key>) and read through
 # indirect expansion so the script also works on the older bash 3.2.
@@ -29,14 +30,14 @@ detect_lang() {
         vi*) l=vi ;;
         zh_TW* | zh_HK* | zh-TW*) l=zhtw ;;
         zh*) l=zhcn ;;
-        *) l=en ;;
+        *) l=zhcn ;;
         esac
     fi
     case "$l" in
     fa | ru | vi | zhcn | zhtw | en) ;;
     zh-cn | zh_cn | zhCN) l=zhcn ;;
     zh-tw | zh_tw | zhTW) l=zhtw ;;
-    *) l=en ;;
+    *) l=zhcn ;;
     esac
     echo "$l"
 }
@@ -342,7 +343,7 @@ arch() {
     esac
 }
 
-echo "arch: $(arch)"
+echo "CPU 架构：$(arch)"
 
 install_base() {
     echo -e "${yellow}$(t installing_base)${plain}"
@@ -453,8 +454,8 @@ config_after_install() {
             local passwordTemp=$(head -c 18 /dev/urandom | base64)
             echo -e "$(t fresh_random)"
             echo -e "###############################################"
-            echo -e "${green}username:${usernameTemp}${plain}"
-            echo -e "${green}password:${passwordTemp}${plain}"
+            echo -e "${green}用户名：${usernameTemp}${plain}"
+            echo -e "${green}密码：${passwordTemp}${plain}"
             echo -e "###############################################"
             echo -e "${red}$(t forgot_info)${plain}"
             if ! /usr/local/s-ui/sui admin -username "${usernameTemp}" -password "${passwordTemp}"; then
