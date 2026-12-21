@@ -1,0 +1,32 @@
+name: Custom Docker Build Check
+
+on:
+  push:
+    branches:
+      - feature/inbound-metadata
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+    name: Build metadata-enabled image (no push)
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout backend and pinned frontend submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build custom image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: false
+          tags: sui-metadata-check:latest
