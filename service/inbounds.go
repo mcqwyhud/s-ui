@@ -102,6 +102,9 @@ func (s *InboundService) GetAll() (*[]map[string]interface{}, error) {
 			"enable": inbound.Enable,
 			"tls_id": inbound.TlsId,
 		}
+		if len(inbound.Metadata) > 0 {
+			inbData["metadata"] = inbound.Metadata
+		}
 		if inbound.Options != nil {
 			var restFields map[string]json.RawMessage
 			if err := json.Unmarshal(inbound.Options, &restFields); err != nil {
@@ -173,6 +176,10 @@ func (s *InboundService) Save(tx *gorm.DB, act string, data json.RawMessage, ini
 			// stored: a disabled inbound only comes on when asked to
 			if !inbound.EnableSet {
 				inbound.Enable = old.Enable
+			}
+			// Older panel clients omit metadata; preserve it on edit unless the caller explicitly sends the field.
+			if !inbound.MetadataSet {
+				inbound.Metadata = old.Metadata
 			}
 			err = checkRuleSelectors(tx, "inbound", "inbound", oldTag, inbound.Tag)
 			if err != nil {
