@@ -66,28 +66,27 @@ Full documentation lives in the [Wiki](https://github.com/alireza0/s-ui/wiki):
 
 ## Install & Upgrade to Latest Version
 
-### Linux/macOS
-```sh
-bash <(curl -Ls https://raw.githubusercontent.com/alireza0/s-ui/master/install.sh)
-```
+### Linux (including Alpine) / macOS
 
-#### Installer language
+The custom metadata changes are built from this repository and its pinned frontend submodule. This command builds the image locally; it does **not** pull the upstream `alireza7/s-ui` image or install an upstream prebuilt release.
 
-The installer is available in the same six languages as the panel: `en` (default), `fa`, `ru`, `vi`, `zhcn`, `zhtw`. Choose one with the `SUI_LANG` environment variable (when unset, your system `$LANG` is used as a hint):
+First install Docker Engine and the Docker Compose plugin, then run:
 
 ```sh
-SUI_LANG=fa bash <(curl -Ls https://raw.githubusercontent.com/alireza0/s-ui/master/install.sh)
+git clone --branch feature/inbound-metadata --recurse-submodules https://github.com/mcqwyhud/s-ui.git s-ui
+cd s-ui
+docker compose up -d --build
 ```
 
-### Alpine Linux
-Alpine uses `apk` and OpenRC instead of `apt`/systemd. The install script detects Alpine automatically and sets up an OpenRC service. Since Alpine has no `bash` by default, install it first:
+The panel is available on port `2095` and subscriptions on port `2096`. Persistent data is stored in `./db` and `./cert` under the cloned directory. To rebuild after pulling newer changes on this branch:
 
 ```sh
-apk add bash
-bash <(curl -Ls https://raw.githubusercontent.com/alireza0/s-ui/master/install.sh)
+git pull --ff-only
+git submodule update --init --recursive
+docker compose up -d --build
 ```
 
-Manage the service with OpenRC: `rc-service s-ui start|stop|restart` and `rc-update add s-ui default`.
+**Important:** The legacy `install.sh` and published upstream release archives install upstream binaries. Do not use that script when you need the metadata-enabled custom build. The source-build command above is the supported installation path for this branch.
 
 ### Windows
 1. Download the latest Windows release from [GitHub Releases](https://github.com/alireza0/s-ui/releases/latest)
@@ -165,9 +164,9 @@ curl -fsSL https://get.docker.com | sh
 > Docker compose method
 
 ```shell
-mkdir s-ui && cd s-ui
-wget -q https://raw.githubusercontent.com/alireza0/s-ui/master/docker-compose.yml
-docker compose up -d
+git clone --branch feature/inbound-metadata --recurse-submodules https://github.com/mcqwyhud/s-ui.git s-ui
+cd s-ui
+docker compose up -d --build
 ```
 
 > Use docker
@@ -185,9 +184,8 @@ docker run -itd \
 > Build your own image
 
 ```shell
-git clone https://github.com/alireza0/s-ui
-git submodule update --init --recursive
-docker build -t s-ui .
+git clone --branch feature/inbound-metadata --recurse-submodules https://github.com/mcqwyhud/s-ui.git
+docker build -t s-ui ./s-ui
 ```
 
 </details>
