@@ -93,7 +93,7 @@ docker compose up -d --build
 ### Windows
 The upstream Windows release packages are not metadata-enabled. Use the Docker source-build path on a supported Docker host when you need this custom version.
 
-## Install legacy Version
+## Install a legacy upstream version (not metadata-enabled)
 
 **Step 1:** To install your desired legacy version, add the version to the end of the installation command. e.g., ver `v1.5.0`:
 
@@ -101,7 +101,7 @@ The upstream Windows release packages are not metadata-enabled. Use the Docker s
 VERSION=v1.5.0 && bash <(curl -Ls https://raw.githubusercontent.com/alireza0/s-ui/$VERSION/install.sh) $VERSION
 ```
 
-## Manual installation
+## Manual installation from upstream release archives (not metadata-enabled)
 
 ### Linux/macOS
 1. Get the latest version of S-UI based on your OS/Architecture from GitHub: [https://github.com/alireza0/s-ui/releases/latest](https://github.com/alireza0/s-ui/releases/latest)
