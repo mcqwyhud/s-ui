@@ -16,7 +16,7 @@ func TestInboundMetadataColumnIsAddedToExistingSchema(t *testing.T) {
 
 	// Represent the inbound table as it existed before metadata was introduced.
 	type legacyInbound struct {
-		Id      uint   `gorm:"primaryKey;autoIncrement"`
+		Id      uint `gorm:"primaryKey;autoIncrement"`
 		Type    string
 		Tag     string
 		Enable  bool
