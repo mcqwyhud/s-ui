@@ -91,7 +91,7 @@ jobs:
                    --include='*.yml' --include='*.yaml' \
                    --include='Dockerfile*' --include='*.sh' \
                    --exclude-dir=node_modules --exclude-dir=.git . \
-                 | grep -v 'build-tags\\.sh:' || true)
+                 | grep -v 'build-tags\.sh:' || true)
           if [ -n "$hits" ]; then
             echo "Build tags belong in build-tags.sh, not inline:" >&2
             echo "$hits" >&2
