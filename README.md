@@ -64,7 +64,9 @@ Full documentation lives in the [Wiki](https://github.com/alireza0/s-ui/wiki):
 - Subscription Path: /sub/
 - User/Password: admin
 
-## Install & Upgrade to Latest Version
+## Install the metadata-enabled custom build
+
+> The metadata-enabled build is currently provided through the Docker source-build path below. Upstream release archives, the legacy installer, and the Windows release packages do not contain these custom changes.
 
 ### Linux (including Alpine) / macOS
 
@@ -89,10 +91,7 @@ docker compose up -d --build
 **Important:** The legacy `install.sh` and published upstream release archives install upstream binaries. Do not use that script when you need the metadata-enabled custom build. The source-build command above is the supported installation path for this branch.
 
 ### Windows
-1. Download the latest Windows release from [GitHub Releases](https://github.com/alireza0/s-ui/releases/latest)
-2. Extract the ZIP file
-3. Run `install-windows.bat` as Administrator
-4. Follow the installation wizard
+The upstream Windows release packages are not metadata-enabled. Use the Docker source-build path on a supported Docker host when you need this custom version.
 
 ## Install legacy Version
 
@@ -148,47 +147,23 @@ rm /usr/bin/s-ui
 
 ## Install using Docker
 
-<details>
-   <summary>Click for details</summary>
+The following commands build this repository's backend together with the pinned custom frontend submodule. Do not substitute the upstream `alireza7/s-ui` image.
 
-### Usage
-
-**Step 1:** Install Docker
-
-```shell
-curl -fsSL https://get.docker.com | sh
-```
-
-**Step 2:** Install S-UI
-
-> Docker compose method
-
-```shell
+```sh
 git clone --branch feature/inbound-metadata --recurse-submodules https://github.com/mcqwyhud/s-ui.git s-ui
 cd s-ui
 docker compose up -d --build
 ```
 
-> Use docker
+For updates, pull the parent repository and refresh the pinned submodule before rebuilding:
 
-```shell
-mkdir s-ui && cd s-ui
-docker run -itd \
-    -p 2095:2095 -p 2096:2096 -p 443:443 -p 80:80 \
-    -v $PWD/db/:/app/db/ \
-    -v $PWD/cert/:/root/cert/ \
-    --name s-ui --restart=unless-stopped \
-    alireza7/s-ui:latest
+```sh
+git pull --ff-only
+git submodule update --init --recursive
+docker compose up -d --build
 ```
 
-> Build your own image
-
-```shell
-git clone --branch feature/inbound-metadata --recurse-submodules https://github.com/mcqwyhud/s-ui.git
-docker build -t s-ui ./s-ui
-```
-
-</details>
+The Compose configuration persists database and certificate data in `./db` and `./cert`. It publishes panel port `2095` and subscription port `2096`.
 
 ## Manual run ( contribution )
 
