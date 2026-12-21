@@ -19,6 +19,9 @@ type Inbound struct {
 	Addrs   json.RawMessage `json:"addrs" form:"addrs"`
 	OutJson json.RawMessage `json:"out_json" form:"out_json"`
 	Options json.RawMessage `json:"-" form:"-"`
+	// Metadata is panel/management data and is deliberately excluded from the sing-box config JSON.
+	Metadata json.RawMessage `json:"-" form:"-"`
+	MetadataSet bool `json:"-" form:"-" gorm:"-"`
 }
 
 func (i *Inbound) UnmarshalJSON(data []byte) error {
@@ -64,6 +67,14 @@ func (i *Inbound) UnmarshalJSON(data []byte) error {
 	i.OutJson, _ = json.MarshalIndent(raw["out_json"], "", "  ")
 	delete(raw, "out_json")
 
+	// Metadata is stored separately from protocol options so it never reaches sing-box.
+	if metadata, exists := raw["metadata"]; exists {
+		i.Metadata, err = json.MarshalIndent(metadata, "", "  ")
+		if err != nil { return err }
+		i.MetadataSet = true
+	}
+	delete(raw, "metadata")
+
 	// Remaining fields
 	i.Options, err = json.MarshalIndent(raw, "", "  ")
 	return err
@@ -102,6 +113,11 @@ func (i Inbound) MarshalFull() (*map[string]interface{}, error) {
 	combined["tls_id"] = i.TlsId
 	combined["addrs"] = i.Addrs
 	combined["out_json"] = i.OutJson
+	if len(i.Metadata) > 0 {
+		var metadata interface{}
+		if err := json.Unmarshal(i.Metadata, &metadata); err != nil { return nil, err }
+		combined["metadata"] = metadata
+	}
 
 	if i.Options != nil {
 		var restFields map[string]interface{}
