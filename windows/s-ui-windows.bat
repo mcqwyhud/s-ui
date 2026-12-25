@@ -145,18 +145,68 @@ goto invalid_choice
 
 :install_service
 echo Installing Windows Service...
-if exist "%INSTALL_DIR%\s-ui-service.exe" (
-    cd /d "%INSTALL_DIR%"
-    s-ui-service.exe install
-    if %errorLevel% equ 0 (
-        echo Service installed successfully!
-        echo Starting service...
-        net start %SERVICE_NAME%
-    ) else (
-        echo Failed to install service. Error code: %errorLevel%
+
+REM Verify the application files before attempting service installation.
+if not exist "%INSTALL_DIR%\sui.exe" (
+    echo S-UI executable not found: %INSTALL_DIR%\sui.exe
+    echo Please extract the complete Windows release package and run install-windows.bat.
+    pause
+    goto service_management
+)
+
+if not exist "%INSTALL_DIR%\s-ui-windows.xml" (
+    echo Windows service configuration not found: %INSTALL_DIR%\s-ui-windows.xml
+    echo Please extract the complete Windows release package and run install-windows.bat.
+    pause
+    goto service_management
+)
+
+REM Download WinSW on demand when the installer could not place the wrapper.
+if not exist "%INSTALL_DIR%\s-ui-service.exe" (
+    echo Service wrapper is missing. Downloading WinSW...
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe' -OutFile '%INSTALL_DIR%\winsw.exe'"
+    if errorlevel 1 (
+        echo Failed to download WinSW. Check the network connection and try again.
+        pause
+        goto service_management
     )
+    if not exist "%INSTALL_DIR%\winsw.exe" (
+        echo WinSW download did not produce a file.
+        pause
+        goto service_management
+    )
+    copy /y "%INSTALL_DIR%\winsw.exe" "%INSTALL_DIR%\s-ui-service.exe" >nul
+    if errorlevel 1 (
+        echo Failed to prepare the Windows service wrapper.
+        pause
+        goto service_management
+    )
+)
+
+REM Keep the service wrapper configuration beside the executable.
+copy /y "%INSTALL_DIR%\s-ui-windows.xml" "%INSTALL_DIR%\s-ui-service.xml" >nul
+if errorlevel 1 (
+    echo Failed to prepare the Windows service configuration.
+    pause
+    goto service_management
+)
+
+cd /d "%INSTALL_DIR%"
+s-ui-service.exe install
+if errorlevel 1 (
+    echo Failed to install the Windows service. Error code: %errorLevel%
+    pause
+    goto service_management
+)
+
+echo Service installed successfully!
+echo Starting service...
+net start %SERVICE_NAME%
+if errorlevel 1 (
+    echo Service was installed, but could not be started.
+    echo Check the service logs in: %INSTALL_DIR%\logs
 ) else (
-    echo Service wrapper not found. Please run the installer first.
+    echo Service started successfully!
 )
 pause
 goto service_management
