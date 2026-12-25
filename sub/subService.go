@@ -19,12 +19,18 @@ type SubService struct {
 	LinkService
 }
 
-func (s *SubService) GetSubs(subId string) (*string, []string, error) {
-	return s.getSubs(subId, nil)
+func (s *SubService) GetSubs(subId string, filters ...string) (*string, []string, error) {
+	return s.getSubs(subId, nil, filters...)
 }
 
-func (s *SubService) getSubs(subId string, transform func([]string) []string) (*string, []string, error) {
-	client, err := s.getClientBySubId(subId)
+func (s *SubService) getSubs(subId string, transform func([]string) []string, filters ...string) (*string, []string, error) {
+	var client *model.Client
+	var err error
+	if len(filters) > 0 && filters[0] != "" {
+		client, _, err = (&JsonService{}).getData(subId, filters...)
+	} else {
+		client, err = s.getClientBySubId(subId)
+	}
 	if err != nil {
 		return nil, nil, err
 	}

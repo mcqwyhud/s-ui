@@ -86,9 +86,9 @@ func scalar(v interface{}) interface{} {
 	return nil
 }
 
-func (s *ClashService) GetClash(subId string) (*string, []string, error) {
+func (s *ClashService) GetClash(subId string, filters ...string) (*string, []string, error) {
 
-	client, inDatas, err := s.getData(subId)
+	client, inDatas, err := s.getData(subId, filters...)
 	if err != nil {
 		return nil, nil, err
 	}

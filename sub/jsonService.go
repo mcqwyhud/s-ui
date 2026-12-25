@@ -3,6 +3,7 @@ package sub
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/alireza0/s-ui/database"
@@ -48,10 +49,10 @@ type JsonService struct {
 	LinkService
 }
 
-func (j *JsonService) GetJson(subId string, format string) (*string, []string, error) {
+func (j *JsonService) GetJson(subId string, format string, filters ...string) (*string, []string, error) {
 	var jsonConfig map[string]interface{}
 
-	client, inDatas, err := j.getData(subId)
+	client, inDatas, err := j.getData(subId, filters...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -128,7 +129,7 @@ func nodeRemark(settings *service.SettingService, client *model.Client) string {
 	return client.Remark
 }
 
-func (j *JsonService) getData(subId string) (*model.Client, []*model.Inbound, error) {
+func (j *JsonService) getData(subId string, filters ...string) (*model.Client, []*model.Inbound, error) {
 	db := database.GetDB()
 	client := &model.Client{}
 	err := db.Model(model.Client{}).Where("enable = true and name = ?", subId).First(client).Error
@@ -144,6 +145,41 @@ func (j *JsonService) getData(subId string) (*model.Client, []*model.Inbound, er
 	err = db.Model(model.Inbound{}).Preload("Tls").Where("id in ? AND enable = ?", clientInbounds, true).Find(&inbounds).Error
 	if err != nil {
 		return nil, nil, err
+	}
+	// A filtered subscription is always the intersection with the client's
+	// enabled inbounds. External links have no inbound ID and are omitted.
+	if len(filters) > 0 && filters[0] != "" {
+		wanted := make(map[uint]bool)
+		for _, part := range strings.Split(filters[0], ",") {
+			id, parseErr := strconv.ParseUint(part, 10, 64)
+			if parseErr != nil || id == 0 || uint64(uint(id)) != id {
+				return nil, nil, fmt.Errorf("invalid inbound filter")
+			}
+			wanted[uint(id)] = true
+		}
+		selected := inbounds[:0]
+		tags := make(map[string]bool)
+		for _, inbound := range inbounds {
+			if wanted[inbound.Id] {
+				selected = append(selected, inbound)
+				tags[inbound.Tag] = true
+			}
+		}
+		inbounds = selected
+		var links []Link
+		if err := json.Unmarshal(client.Links, &links); err != nil {
+			return nil, nil, err
+		}
+		kept := make([]Link, 0, len(links))
+		for _, link := range links {
+			if link.Type == "local" && tags[link.Remark] {
+				kept = append(kept, link)
+			}
+		}
+		client.Links, err = json.Marshal(kept)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	return client, inbounds, nil
 }

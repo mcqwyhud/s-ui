@@ -33,6 +33,11 @@ func (s *SubHandler) subs(c *gin.Context) {
 	var result *string
 	var err error
 	subId := c.Param("subid")
+	inboundFilter, hasFilter := c.GetQuery("inbounds")
+	if hasFilter && inboundFilter == "" {
+		c.String(400, "Invalid inbound filter")
+		return
+	}
 	format, isFormat := c.GetQuery("format")
 	if !isFormat {
 		c.Writer.Header().Add("Vary", "User-Agent")
@@ -40,13 +45,13 @@ func (s *SubHandler) subs(c *gin.Context) {
 	}
 	switch {
 	case format == "json":
-		result, headers, err = s.JsonService.GetJson(subId, format)
+		result, headers, err = s.JsonService.GetJson(subId, format, inboundFilter)
 	case format == "clash":
-		result, headers, err = s.ClashService.GetClash(subId)
+		result, headers, err = s.ClashService.GetClash(subId, inboundFilter)
 	case format == "happ":
-		result, headers, err = s.SubService.getSubs(subId, happLinks)
+		result, headers, err = s.SubService.getSubs(subId, happLinks, inboundFilter)
 	case !isFormat:
-		result, headers, err = s.SubService.GetSubs(subId)
+		result, headers, err = s.SubService.GetSubs(subId, inboundFilter)
 	}
 	if err != nil || result == nil {
 		logger.Error(err)
