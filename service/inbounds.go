@@ -177,10 +177,6 @@ func (s *InboundService) Save(tx *gorm.DB, act string, data json.RawMessage, ini
 			if !inbound.EnableSet {
 				inbound.Enable = old.Enable
 			}
-			// Older panel clients omit metadata; preserve it on edit unless the caller explicitly sends the field.
-			if !inbound.MetadataSet {
-				inbound.Metadata = old.Metadata
-			}
 			err = checkRuleSelectors(tx, "inbound", "inbound", oldTag, inbound.Tag)
 			if err != nil {
 				return err
