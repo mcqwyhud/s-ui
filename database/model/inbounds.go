@@ -21,8 +21,7 @@ type Inbound struct {
 	OutJson json.RawMessage `json:"out_json" form:"out_json"`
 	Options json.RawMessage `json:"-" form:"-"`
 	// Metadata is panel/management data and is deliberately excluded from the sing-box config JSON.
-	Metadata    json.RawMessage `json:"-" form:"-"`
-	MetadataSet bool            `json:"-" form:"-" gorm:"-"`
+	Metadata json.RawMessage `json:"-" form:"-"`
 }
 
 func (i *Inbound) UnmarshalJSON(data []byte) error {
@@ -79,7 +78,6 @@ func (i *Inbound) UnmarshalJSON(data []byte) error {
 		if err != nil {
 			return err
 		}
-		i.MetadataSet = true
 	}
 	delete(raw, "metadata")
 
